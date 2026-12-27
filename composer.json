@@ -1,0 +1,21 @@
+{
+  "name": "pottsnet/potts-seo-helper",
+  "description": "Search engine optimisation and inspection tools for webtrees.",
+  "type": "webtrees-module",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Jason Potts"
+    }
+  ],
+  "homepage": "https://github.com/PottsNet/potts-seo-helper",
+  "support": {
+    "issues": "https://github.com/PottsNet/potts-seo-helper/issues"
+  },
+  "require": {
+    "php": ">=8.3"
+  },
+  "conflict": {
+    "fisharebest/webtrees": "<2.2 || >=2.3"
+  }
+}
