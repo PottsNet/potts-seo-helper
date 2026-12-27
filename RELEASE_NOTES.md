@@ -1,3 +1,7 @@
+# Potts SEO Helper 1.0.1
+
+Privacy maintenance update to the live 1.0.0 build. Public SEO person entries and legacy redirects now require visitor-level visibility even when an administrator is signed in; legacy individual redirects are not shared-cacheable. Includes all 1.0.0 canonical sitemap and migration improvements below.
+
 # Potts SEO Helper 1.0.0
 
 Potts SEO Helper 1.0.0 is the first stable release of the module.

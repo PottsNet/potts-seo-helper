@@ -1,12 +1,12 @@
 # Potts SEO Helper
 
-## Version 1.0.0
+## Version 1.0.1
 
-This stable release uses canonical webtrees person URLs in the sitemap and permanently redirects legacy helper person URLs to the matching profile. The SEO health page reports sitemap totals and flags any legacy URLs.
+This stable release uses canonical webtrees person URLs in the sitemap and permanently redirects legacy helper person URLs to the matching profile. The SEO health page reports sitemap totals and flags any legacy URLs. Public person entries and redirects are checked with visitor-level privacy permissions even when an administrator is signed in.
 
 A small custom webtrees module to help Google and social platforms understand a family-history website.
 
-Version: 1.0.0
+Version: 1.0.1
 
 Created by Jason Potts with AI-assisted development.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-27
+
+- Enforce public visitor-level visibility of both the deceased individual and name when producing public SEO output, regardless of the current user's access.
+- Prevent shared caching of legacy individual redirects, so a change to record visibility is not masked by a cached response.
+
 ## 1.0.0 - 2026-07-11
 
 - Promoted the module to its first stable release.

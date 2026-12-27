@@ -40,7 +40,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
      */
     private array $last_surname_debug = [];
 
-    private const CUSTOM_VERSION = '1.0.0';
+    private const CUSTOM_VERSION = '1.0.1';
     private const LATEST_VERSION_URL = 'https://raw.githubusercontent.com/PottsNet/potts-seo-helper/main/latest-version.txt';
     private const ACTION_PARAM = 'potts_seo_action';
     private const ADMIN_OUTPUT_PARAM = 'potts_seo_admin_output';
@@ -455,7 +455,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
 
         return response('', 301)
             ->withHeader('Location', $target)
-            ->withHeader('Cache-Control', 'public, max-age=86400');
+            ->withHeader('Cache-Control', 'private, no-store');
     }
 
     private function surnamePage(Tree $tree, string $surname): ResponseInterface
@@ -1867,7 +1867,8 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
     private function individualVisibilityStatus(Individual $individual): string
     {
         try {
-            if (method_exists($individual, 'canShow') && !$individual->canShow()) {
+            // Public SEO output must use visitor permissions even during an administrator session.
+            if (!$individual->canShow(Auth::PRIV_PRIVATE) || !$individual->canShowName(Auth::PRIV_PRIVATE)) {
                 return 'hidden';
             }
 
