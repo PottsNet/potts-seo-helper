@@ -1914,7 +1914,8 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
     private function isPublicDeceasedIndividual(Individual $individual): bool
     {
         try {
-            if (method_exists($individual, 'canShow') && !$individual->canShow()) {
+            // Public SEO output must use visitor permissions even during an administrator session.
+            if (!$individual->canShow(Auth::PRIV_PRIVATE) || !$individual->canShowName(Auth::PRIV_PRIVATE)) {
                 return false;
             }
 
