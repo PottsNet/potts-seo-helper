@@ -1,15 +1,21 @@
-## Potts SEO Helper v0.6.20
+# Potts SEO Helper 1.0.0
 
-Maintenance release for early public GitHub issue feedback.
+Potts SEO Helper 1.0.0 is the first stable release of the module.
 
-### Fixed
+## Main changes
 
-- Fixed generated helper links on sites where webtrees pretty URLs are not enabled.
-- Changed menu, homepage block, SEO health, sitemap, robots and public helper links to use webtrees `index.php?route=` URLs for the registered tree-scoped helper routes.
-- Updated the fallback Admin URL so it does not rely on a direct `/module/...` path.
+- Person entries in the sitemap now always use the canonical webtrees individual profile URL.
+- Legacy Potts SEO Helper person URLs now return a permanent 301 redirect to the matching webtrees profile.
+- Older saved `people_sitemap_target=seo` settings are automatically migrated to `webtrees`.
+- The obsolete sitemap target selector has been removed from the settings page.
+- The SEO health page now reports total sitemap URLs, canonical person URLs and any legacy helper person URLs.
+- Sitemap generation now uses one deduplicated URL collection method for both XML output and diagnostics.
+- Version and release documentation updated for 1.0.0.
 
-### Notes
+## Why this matters
 
-If webtrees reports that `ModuleService::load()` returned the wrong type after updating, remove the old `modules_v4/potts_seo_helper` folder completely and upload a fresh copy from this release ZIP. This avoids mixed files from older versions or incomplete FTP uploads.
+Earlier releases could publish helper person pages in the sitemap. Google could treat those URLs as separate from the normal webtrees person pages. Version 1.0.0 consolidates indexing signals on the canonical webtrees profile and redirects any older helper URLs.
 
-Install the attached release ZIP asset named `potts_seo_helper_v0.6.20.zip`. Do not use GitHub’s automatic source-code ZIP for installation.
+## Upgrade notes
+
+Install over the existing `potts_seo_helper` module folder, then clear the webtrees cache. Open the SEO health page and confirm that **Legacy person URLs** is `0` before resubmitting the sitemap in Google Search Console.

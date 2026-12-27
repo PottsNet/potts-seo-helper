@@ -1,10 +1,14 @@
 # Potts SEO Helper
 
+## Version 1.0.0
+
+This stable release uses canonical webtrees person URLs in the sitemap and permanently redirects legacy helper person URLs to the matching profile. The SEO health page reports sitemap totals and flags any legacy URLs.
+
 A small custom webtrees module to help Google and social platforms understand a family-history website.
 
-Version: 0.6.20
+Version: 1.0.0
 
-Created by Jason Potts.
+Created by Jason Potts with AI-assisted development.
 
 ## Features
 
@@ -27,7 +31,7 @@ Created by Jason Potts.
 - Conservative privacy checks using webtrees visibility and death status
 - Admin-only SEO health check
 
-## New in 0.6.20
+## New in 1.0.0
 
 - Fixed helper menu, sitemap, robots and health-check links on sites where webtrees pretty URLs are not enabled.
 - Generated helper links now use webtrees `index.php?route=` URLs for the registered tree-scoped helper routes instead of direct `/module/...` paths.
@@ -141,7 +145,7 @@ Created by Jason Potts.
 - Include helper landing page in sitemap: No
 - Include surname pages in sitemap: No, unless the public helper routes are confirmed working
 - Include deceased public individuals in sitemap: No
-- People sitemap target: webtrees, if you later enable people in the sitemap
+- People sitemap URLs always use canonical webtrees individual profiles
 - Enable robots.txt protection: Yes
 - Enable utility-page noindex rules: Yes
 - Enable Google Analytics: No, unless you specifically want visitor statistics
@@ -154,8 +158,8 @@ This module is packaged for Jefferson49's Custom Module Manager style of install
 
 Recommended GitHub release pattern:
 
-- Tag: `v0.6.20`
-- Release asset: `potts_seo_helper_v0.6.20.zip`
+- Tag: `v1.0.0`
+- Release asset: `potts_seo_helper_v1.0.0.zip`
 - ZIP contents: one top-level folder named `potts_seo_helper` containing `module.php`, `resources/`, `README.md`, `CHANGELOG.md`, `latest-version.txt` and `LICENSE`
 
 Suggested Custom Module Manager configuration entry:

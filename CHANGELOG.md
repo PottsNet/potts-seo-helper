@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 - 2026-07-11
+
+- Promoted the module to its first stable release.
+- Forced sitemap person entries to canonical webtrees individual URLs.
+- Added automatic migration from the legacy SEO-helper sitemap target.
+- Added permanent redirects from legacy helper person URLs to canonical profiles.
+- Removed the obsolete person sitemap target selector.
+- Added sitemap URL and legacy URL diagnostics to the SEO health page.
+- Centralised sitemap URL generation and deduplication.
+
 ## v0.6.20
 
 - Fixed public helper links on sites where webtrees pretty URLs are not enabled.
