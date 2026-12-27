@@ -415,14 +415,11 @@
     </div>
 
     <div class="row mb-3">
-        <label class="col-sm-3 col-form-label" for="people_sitemap_target">People sitemap target</label>
+        <div class="col-sm-3 col-form-label">People sitemap URLs</div>
         <div class="col-sm-9">
-            <select class="form-select" id="people_sitemap_target" name="people_sitemap_target">
-                <?php $value = $module->getPreference('people_sitemap_target', $preferences['people_sitemap_target']); ?>
-                <option value="seo" <?= $value === 'seo' ? 'selected' : '' ?>>SEO summary pages</option>
-                <option value="webtrees" <?= $value === 'webtrees' ? 'selected' : '' ?>>Original webtrees individual pages</option>
-            </select>
-            <div class="form-text">SEO summary pages are cleaner for Google and link through to the full profile.</div>
+            <div class="alert alert-info mb-0">
+                Version 1.0 always submits the canonical webtrees individual profile URL. Legacy SEO Helper person URLs redirect permanently to the matching profile.
+            </div>
         </div>
     </div>
 

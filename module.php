@@ -40,7 +40,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
      */
     private array $last_surname_debug = [];
 
-    private const CUSTOM_VERSION = '0.6.20';
+    private const CUSTOM_VERSION = '1.0.1';
     private const LATEST_VERSION_URL = 'https://raw.githubusercontent.com/PottsNet/potts-seo-helper/main/latest-version.txt';
     private const ACTION_PARAM = 'potts_seo_action';
     private const ADMIN_OUTPUT_PARAM = 'potts_seo_admin_output';
@@ -105,6 +105,13 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
 
     public function boot(): void
     {
+        // v1.0.0 migration: person sitemap entries now always use the canonical
+        // webtrees individual URL. Preserve the preference for compatibility,
+        // but normalise any older saved value so diagnostics are accurate.
+        if ($this->getPreference('people_sitemap_target', 'webtrees') !== 'webtrees') {
+            $this->setPreference('people_sitemap_target', 'webtrees');
+        }
+
         $route_map = Registry::routeFactory()->routeMap();
         // Existing tree-scoped helper routes.
         $route_map->get(static::class, self::ROUTE_URL, $this);
@@ -433,20 +440,22 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         $individual = $this->individual($tree, $xref);
 
         if (!$individual instanceof Individual || !$this->isPublicDeceasedIndividual($individual)) {
-            return response('This person is not available as a public SEO page.', 404, [
+            return response('This person is not available as a public page.', 404, [
                 'Content-Type' => 'text/plain; charset=UTF-8',
+                'X-Robots-Tag' => 'noindex',
             ]);
         }
 
-        $this->layout = 'layouts/default';
-        $context = $this->personContext($individual, $tree);
+        // Legacy SEO-helper person URLs were used by earlier sitemap versions.
+        // Permanently redirect them to the canonical webtrees profile so search
+        // engines consolidate all signals on one URL.
+        $target = method_exists($individual, 'url')
+            ? $this->absoluteUrl((string) $individual->url())
+            : $this->treeHomeUrl($tree);
 
-        return $this->viewResponse($this->name() . '::person', [
-            'tree' => $tree,
-            'title' => $context['title'],
-            'context' => $context,
-            'module' => $this,
-        ]);
+        return response('', 301)
+            ->withHeader('Location', $target)
+            ->withHeader('Cache-Control', 'private, no-store');
     }
 
     private function surnamePage(Tree $tree, string $surname): ResponseInterface
@@ -1165,10 +1174,13 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         return implode("\n", $lines) . "\n";
     }
 
-    private function renderSitemap(Tree $tree): string
+    /**
+     * @return array<int,string>
+     */
+    private function sitemapUrls(Tree $tree): array
     {
-        $urls = [];
-        $urls[] = $this->siteBaseUrl();
+        $urls = [$this->siteBaseUrl()];
+
         if ($this->prefBool('use_existing_homepage_as_landing', true)) {
             $urls[] = $this->treeHomeUrl($tree);
         }
@@ -1192,12 +1204,15 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
             }
         }
 
-        $urls = array_values(array_unique(array_filter($urls)));
+        return array_values(array_unique(array_filter($urls)));
+    }
 
+    private function renderSitemap(Tree $tree): string
+    {
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         $xml .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 
-        foreach ($urls as $url) {
+        foreach ($this->sitemapUrls($tree) as $url) {
             $xml .= "  <url>\n";
             $xml .= "    <loc>" . $this->h($url) . "</loc>\n";
             $xml .= "    <changefreq>weekly</changefreq>\n";
@@ -1221,6 +1236,15 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         $people_sitemap_enabled = $this->prefBool('include_people_in_sitemap', false);
         $indexing_mode = $this->pref('seo_indexing_mode', 'testing');
         $menu_visibility = $this->pref('menu_visibility', 'admin');
+        $sitemap_urls = $this->sitemapUrls($tree);
+        $legacy_person_urls = array_values(array_filter($sitemap_urls, static function (string $url): bool {
+            return strpos($url, 'potts-seo-helper/person') !== false
+                || strpos($url, 'potts-seo-helper%2Fperson') !== false
+                || strpos($url, 'action=person') !== false;
+        }));
+        $canonical_people = array_values(array_filter($sitemap_urls, static function (string $url): bool {
+            return strpos($url, '/individual/') !== false || strpos($url, '%2Findividual%2F') !== false;
+        }));
 
         $checks = [];
         $checks[] = [
@@ -1316,8 +1340,20 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         $checks[] = [
             'label' => 'People in sitemap',
             'value' => $people_sitemap_enabled ? 'enabled' : 'disabled',
-            'status' => $people_sitemap_enabled ? 'testing' : 'ready',
-            'note' => $people_sitemap_enabled ? 'Check the sitemap carefully before submitting to Google.' : 'Safe default. Enable later after surname pages and privacy checks look right.',
+            'status' => $people_sitemap_enabled ? 'ready' : 'testing',
+            'note' => $people_sitemap_enabled ? 'Only public deceased people are included and each entry uses its canonical webtrees profile URL.' : 'Enable this after reviewing privacy settings if you want individual profiles submitted to search engines.',
+        ];
+        $checks[] = [
+            'label' => 'Canonical person URLs',
+            'value' => count($canonical_people),
+            'status' => count($legacy_person_urls) === 0 ? 'ready' : 'warning',
+            'note' => count($legacy_person_urls) === 0 ? 'No legacy SEO Helper person URLs are present in the generated sitemap.' : count($legacy_person_urls) . ' legacy helper person URLs were detected and should be removed.',
+        ];
+        $checks[] = [
+            'label' => 'Sitemap URL total',
+            'value' => count($sitemap_urls),
+            'status' => 'ready',
+            'note' => 'Unique URLs currently generated by the module sitemap.',
         ];
 
         return [
@@ -1328,7 +1364,10 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
             'configured_places' => count($places),
             'featured_people' => $featured_count,
             'sitemap_people_limit' => $this->pref('max_people_in_sitemap', '1000'),
-            'people_sitemap_target' => $this->pref('people_sitemap_target', 'seo'),
+            'people_sitemap_target' => 'webtrees',
+            'sitemap_url_count' => count($sitemap_urls),
+            'canonical_people_count' => count($canonical_people),
+            'legacy_person_url_count' => count($legacy_person_urls),
             'checks' => $checks,
         ];
     }
@@ -1628,10 +1667,8 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
                 continue;
             }
 
-            if ($this->pref('people_sitemap_target', 'seo') === 'webtrees' && method_exists($individual, 'url')) {
+            if (method_exists($individual, 'url')) {
                 $urls[] = $this->absoluteUrl((string) $individual->url());
-            } else {
-                $urls[] = $this->personUrl($tree, $individual);
             }
         }
 
@@ -1830,7 +1867,8 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
     private function individualVisibilityStatus(Individual $individual): string
     {
         try {
-            if (method_exists($individual, 'canShow') && !$individual->canShow()) {
+            // Public SEO output must use visitor permissions even during an administrator session.
+            if (!$individual->canShow(Auth::PRIV_PRIVATE) || !$individual->canShowName(Auth::PRIV_PRIVATE)) {
                 return 'hidden';
             }
 
@@ -1876,7 +1914,8 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
     private function isPublicDeceasedIndividual(Individual $individual): bool
     {
         try {
-            if (method_exists($individual, 'canShow') && !$individual->canShow()) {
+            // Public SEO output must use visitor permissions even during an administrator session.
+            if (!$individual->canShow(Auth::PRIV_PRIVATE) || !$individual->canShowName(Auth::PRIV_PRIVATE)) {
                 return false;
             }
 
@@ -1929,11 +1968,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
 
         $context = $this->personContext($individual, $tree);
 
-        if ($this->isSeoPersonRoute()) {
-            $context['canonical'] = $this->personUrl($tree, $individual);
-        } else {
-            $context['canonical'] = $this->currentAbsoluteUrl();
-        }
+        $context['canonical'] = $context['profile_url'];
 
         return $context;
     }
@@ -1986,7 +2021,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         return [
             'title' => $title,
             'description' => $description,
-            'canonical' => $this->personUrl($tree, $individual),
+            'canonical' => $profile_url,
             'name' => $name,
             'years' => $years,
             'birth_date' => $birth_date,
