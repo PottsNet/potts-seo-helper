@@ -47,6 +47,16 @@ jobs:
           unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
           php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees 2.2.7 loaded module " . $expected . PHP_EOL;'
           php tests/release-regression.php
+      - name: Load against official webtrees 2.2.9
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RUNNER_TEMP="$RUNNER_TEMP/webtrees-229"
+          mkdir -p "$RUNNER_TEMP"
+          curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/2.2.9/webtrees-2.2.9.zip -o "$RUNNER_TEMP/webtrees.zip"
+          unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
+          php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees 2.2.9 loaded module " . $expected . PHP_EOL;'
+          php tests/release-regression.php
       - name: Build and validate installation ZIP
         id: build
         shell: bash
